@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌌 宇宙盲盒 — Cosmic Mystery Box</title>
+<style>
+/* ============ CSS Variables ============ */
+:root {
+  --color-bg-deep: #020010;
+  --color-bg-space: #0a0a2e;
+  --color-accent-gold: #f0c040;
+  --color-accent-purple: #a855f7;
+  --color-accent-cyan: #22d3ee;
+  --color-accent-pink: #f472b6;
+  --color-text-primary: #e8e8ff;
+  --color-text-secondary: rgba(200,210,255,0.6);
+  --color-text-dim: rgba(180,190,220,0.35);
+  --color-glass-bg: rgba(255,255,255,0.05);
+  --color-glass-border: rgba(255,255,255,0.1);
+  --color-glass-bg-hover: rgba(255,255,255,0.1);
+  --radius-sm: 8px; --radius-md: 16px; --radius-lg: 24px; --radius-xl: 32px; --radius-round: 50%;
+  --font-display: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --dur-fast: 150ms; --dur-normal: 300ms; --dur-slow: 500ms; --dur-glacial: 800ms; --dur-opening: 2500ms;
+  --z-canvas: 0; --z-content: 1; --z-particles: 50;
+  --z-modal-backdrop: 90; --z-modal: 100; --z-panel-backdrop: 85; --z-panel: 95; --z-toast: 200;
+}
+
+/* ============ Reset & Base ============ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { font-size: 16px; }
+body {
+  min-height: 100vh;
+  background: var(--color-bg-deep);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display);
+  overflow-x: hidden; user-select: none;
+  position: relative;
+}
+
+/* ============ Starfield Canvas ============ */
+#starfieldCanvas {
+  position: fixed; inset: 0; z-index: var(--z-canvas); pointer-events: none;
+}
+
+/* ============ Main Container ============ */
+#app-container {
+  position: relative; z-index: var(--z-content);
+  width: 100%; max-width: 960px; padding: 32px 24px;
+  display: flex; flex-direction: column; align-items: center; gap: 36px;
+}
+
+/* ============ Header ============ */
+header { text-align: center; }
+header h1 {
+  font-size: 2.8rem; font-weight: 800; color: #fff;
+  letter-spacing: 0.08em;
+  background: linear-gradient(180deg, #fff 0%, #a0b8ff 50%, #c0a0ff 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  text-shadow: none;
+  margin-bottom: 4px;
+}
+header .subtitle {
+  font-size: 0.95rem; color: var(--color-text-secondary); letter-spacing: 0.12em;
+}
+
+/* ============ Box Area ============ */
+.box-area {
+  display: flex; gap: 48px; align-items: center; justify-content: center;
+  flex-wrap: wrap; width: 100%;
+}
+
+/* ============ Box Section ============ */
+.box-section {
+  display: flex; flex-direction: column; align-items: center; gap: 20px;
+  flex: 1; min-width: 300px; max-width: 420px;
+}
+
+/* ============ 3D Box ============ */
+.box-wrapper {
+  perspective: 800px; width: 220px; height: 250px;
+  position: relative; cursor: pointer;
+}
+.box-3d {
+  width: 100%; height: 100%; position: relative;
+  transform-style: preserve-3d;
+  transition: transform var(--dur-slow) ease;
+  animation: floatBox 3.5s ease-in-out infinite;
+}
+.box-section:hover .box-3d {
+  animation: floatBoxHover 1.2s ease-in-out infinite;
+}
+
+/* Box faces */
+.box-face {
+  position: absolute; border-radius: var(--radius-lg);
+  border: 2px solid rgba(255,255,255,0.15);
+  background: rgba(10,10,40,0.85);
+  backdrop-filter: blur(12px);
+  overflow: hidden;
+}
+.box-face.front {
+  width: 200px; height: 230px; top: 10px; left: 10px;
+  transform: translateZ(20px);
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column;
+  box-shadow: 0 0 30px rgba(0,0,0,0.5), inset 0 0 40px rgba(255,255,255,0.03);
+}
+.box-face.back {
+  width: 200px; height: 230px; top: 10px; left: 10px;
+  transform: translateZ(-20px);
+  box-shadow: 0 0 30px rgba(0,0,0,0.5);
+}
+.box-face.top {
+  width: 200px; height: 40px; top: -10px; left: 10px;
+  transform: rotateX(90deg) translateZ(20px); transform-origin: bottom;
+}
+.box-face.bottom {
+  width: 200px; height: 40px; bottom: -10px; left: 10px;
+  transform: rotateX(-90deg) translateZ(20px); transform-origin: top;
+}
+.box-face.left {
+  width: 40px; height: 230px; top: 10px; left: -10px;
+  transform: rotateY(-90deg) translateZ(20px); transform-origin: right;
+}
+.box-face.right {
+  width: 40px; height: 230px; top: 10px; right: -10px;
+  transform: rotateY(90deg) translateZ(20px); transform-origin: left;
+}
+
+/* Glowing edge accents */
+.box-section.planet-box .box-face { border-color: rgba(240,192,64,0.3); }
+.box-section.planet-box .box-face.front,
+.box-section.planet-box .box-face.back {
+  box-shadow: 0 0 30px rgba(0,0,0,0.5), 0 0 20px rgba(240,192,64,0.15), inset 0 0 40px rgba(240,192,64,0.03);
+}
+.box-section.nebula-box .box-face { border-color: rgba(168,85,247,0.3); }
+.box-section.nebula-box .box-face.front,
+.box-section.nebula-box .box-face.back {
+  box-shadow: 0 0 30px rgba(0,0,0,0.5), 0 0 20px rgba(168,85,247,0.15), inset 0 0 40px rgba(168,85,247,0.03);
+}
+
+/* Box interior question mark */
+.box-question {
+  font-size: 4rem; font-weight: 900; color: rgba(255,255,255,0.7);
+  animation: pulseIcon 2s ease-in-out infinite;
+  text-shadow: 0 0 20px rgba(255,255,255,0.3);
+}
+.box-section.planet-box .box-question { color: rgba(240,192,64,0.8); text-shadow: 0 0 30px rgba(240,192,64,0.4); }
+.box-section.nebula-box .box-question { color: rgba(168,85,247,0.8); text-shadow: 0 0 30px rgba(168,85,247,0.4); }
+
+/* Decorative lines on box front */
+.box-decor {
+  position: absolute; inset: 12px; border-radius: var(--radius-md);
+  border: 1px solid rgba(255,255,255,0.08); pointer-events: none;
+}
+.box-decor::before {
+  content: ''; position: absolute; top: 8px; left: 20%; right: 20%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+}
+.box-decor::after {
+  content: ''; position: absolute; bottom: 8px; left: 20%; right: 20%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+}
+
+/* Orbiting particles ring */
+.orbit-ring {
+  position: absolute; top: 50%; left: 50%; width: 260px; height: 260px;
+  transform: translate(-50%, -50%); pointer-events: none; opacity: 0;
+  transition: opacity var(--dur-slow);
+}
+.orbit-ring.active { opacity: 1; }
+.orbit-dot {
+  position: absolute; width: 4px; height: 4px; border-radius: 50%;
+  animation: orbitSpin 3s linear infinite;
+}
+.orbit-dot:nth-child(1) { top: 0; left: 50%; animation-delay: 0s; }
+.orbit-dot:nth-child(2) { top: 15%; left: 85%; animation-delay: -0.375s; }
+.orbit-dot:nth-child(3) { top: 50%; left: 100%; animation-delay: -0.75s; }
+.orbit-dot:nth-child(4) { top: 85%; left: 85%; animation-delay: -1.125s; }
+.orbit-dot:nth-child(5) { top: 100%; left: 50%; animation-delay: -1.5s; }
+.orbit-dot:nth-child(6) { top: 85%; left: 15%; animation-delay: -1.875s; }
+.orbit-dot:nth-child(7) { top: 50%; left: 0; animation-delay: -2.25s; }
+.orbit-dot:nth-child(8) { top: 15%; left: 15%; animation-delay: -2.625s; }
+.box-section.planet-box .orbit-dot { background: var(--color-accent-gold); box-shadow: 0 0 6px var(--color-accent-gold); }
+.box-section.nebula-box .orbit-dot { background: var(--color-accent-purple); box-shadow: 0 0 6px var(--color-accent-purple); }
+
+/* ============ Box Label & Draw Button ============ */
+.box-label {
+  font-size: 0.85rem; font-weight: 600; letter-spacing: 0.1em;
+  color: var(--color-text-secondary); text-align: center;
+}
+.draw-btn {
+  padding: 12px 36px; border-radius: 28px; border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.06); color: #c8d0ff;
+  font-size: 1rem; font-weight: 600; cursor: pointer;
+  letter-spacing: 0.06em; transition: all var(--dur-normal);
+  backdrop-filter: blur(8px); position: relative; overflow: hidden;
+}
+.draw-btn:hover {
+  background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.35); color: #fff;
+  box-shadow: 0 0 24px rgba(255,255,255,0.08);
+}
+.draw-btn:active { transform: scale(0.95); }
+.box-section.planet-box .draw-btn:hover {
+  box-shadow: 0 0 24px rgba(240,192,64,0.2); border-color: rgba(240,192,64,0.4);
+}
+.box-section.nebula-box .draw-btn:hover {
+  box-shadow: 0 0 24px rgba(168,85,247,0.2); border-color: rgba(168,85,247,0.4);
+}
+.draw-btn:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+
+/* ============ Footer Actions ============ */
+.actions-bar {
+  display: flex; gap: 16px; flex-wrap: wrap; justify-content: center;
+}
+.action-btn {
+  padding: 10px 26px; border-radius: 24px; border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.05); color: #c8d0ff; font-size: 0.9rem;
+  cursor: pointer; letter-spacing: 0.05em; transition: all var(--dur-normal);
+  backdrop-filter: blur(8px); display: flex; align-items: center; gap: 8px;
+}
+.action-btn:hover {
+  background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.35); color: #fff;
+}
+.action-btn .badge {
+  background: var(--color-accent-purple); color: #fff; font-size: 0.7rem;
+  padding: 2px 8px; border-radius: 10px; font-weight: 700;
+}
+
+/* ============ Modal Overlay ============ */
+#modal-overlay {
+  position: fixed; inset: 0; z-index: var(--z-modal);
+  display: none; align-items: center; justify-content: center;
+}
+#modal-overlay.active { display: flex; }
+.modal-backdrop {
+  position: absolute; inset: 0; background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(8px); z-index: 0;
+  animation: fadeIn var(--dur-slow) ease-out;
+}
+.modal-content {
+  position: relative; z-index: 1;
+  background: rgba(15,18,40,0.94); backdrop-filter: blur(30px);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--radius-xl); padding: 20px 28px 24px;
+  max-width: 580px; width: 92vw; max-height: 94vh; overflow-y: auto;
+  box-shadow: 0 30px 100px rgba(0,0,0,0.7), 0 0 2px rgba(255,255,255,0.05);
+  animation: modalEnter 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  display: flex; flex-direction: column; align-items: center;
+}
+.modal-content.exiting {
+  animation: modalExit 0.3s ease-in forwards;
+}
+.modal-close-btn {
+  position: absolute; top: 12px; right: 16px;
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.06); color: #ccc;
+  font-size: 1rem; cursor: pointer; z-index: 2;
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--dur-normal);
+}
+.modal-close-btn:hover {
+  background: rgba(255,80,80,0.2); border-color: rgba(255,100,100,0.4); color: #fff;
+}
+
+/* ============ Celestial Visual ============ */
+.celestial-image-wrapper {
+  width: 260px; height: 260px; border-radius: 50%;
+  overflow: hidden; position: relative; margin: 0 auto 24px;
+  flex-shrink: 0;
+  box-shadow: 0 0 50px var(--img-glow, rgba(255,255,255,0.15)),
+              0 0 120px var(--img-glow-dim, rgba(255,255,255,0.05));
+  animation: imageReveal 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+             imageGlowPulse 3s ease-in-out 0.8s infinite;
+  background: #0a0a1e;
+}
+.celestial-image-wrapper.nebula-img {
+  border-radius: 18px;
+  width: 300px; height: 220px;
+}
+.celestial-image-wrapper img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  transition: opacity 0.5s ease;
+}
+.celestial-image-wrapper img.loading { opacity: 0; }
+.celestial-image-wrapper::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  box-shadow: inset 0 0 50px rgba(0,0,0,0.5); pointer-events: none;
+}
+.celestial-image-wrapper .img-loader {
+  position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  pointer-events: none;
+}
+.celestial-image-wrapper.loaded .img-loader { display: none; }
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@keyframes imageReveal {
+  0% { transform: scale(0.3) rotate(15deg); opacity: 0; filter: blur(10px); }
+  50% { transform: scale(1.05); opacity: 0.8; filter: blur(0); }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; filter: blur(0); }
+}
+@keyframes imageGlowPulse {
+  0%, 100% { box-shadow: 0 0 50px var(--img-glow, rgba(255,255,255,0.15)), 0 0 120px var(--img-glow-dim, rgba(255,255,255,0.05)); }
+  50% { box-shadow: 0 0 70px var(--img-glow, rgba(255,255,255,0.25)), 0 0 160px var(--img-glow-dim, rgba(255,255,255,0.1)); }
+}
+
+/* Fallback CSS planet / nebula visual */
+.celestial-visual-fallback {
+  width: 180px; height: 180px; margin: 0 auto 20px; position: relative;
+  border-radius: 50%; flex-shrink: 0;
+}
+.celestial-visual-fallback.planet {
+  border-radius: 50%; animation: planetReveal 0.8s ease-out, planetRotate 12s linear 0.8s infinite;
+}
+.celestial-visual-fallback.planet.has-ring::after {
+  content: ''; position: absolute; width: 260px; height: 60px;
+  border-radius: 50%; top: 50%; left: 50%;
+  transform: translate(-50%, -50%) rotateX(75deg);
+  background: linear-gradient(90deg, transparent 10%, rgba(210,180,120,0.5) 30%, rgba(240,220,160,0.8) 50%, rgba(210,180,120,0.5) 70%, transparent 90%);
+  animation: ringReveal 1s ease-out;
+  pointer-events: none;
+}
+.celestial-visual-fallback.planet::before {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  box-shadow: inset -16px -16px 36px rgba(0,0,0,0.5), inset 8px 8px 28px rgba(255,255,255,0.2);
+}
+.celestial-visual-fallback.planet .crater {
+  position: absolute; border-radius: 50%; background: rgba(0,0,0,0.18);
+}
+.celestial-visual-fallback.planet .crater:nth-child(1) { width: 22px; height: 22px; top: 30px; left: 35px; }
+.celestial-visual-fallback.planet .crater:nth-child(2) { width: 16px; height: 16px; top: 60px; left: 100px; }
+.celestial-visual-fallback.planet .crater:nth-child(3) { width: 12px; height: 12px; top: 90px; left: 50px; }
+.celestial-visual-fallback.planet .crater:nth-child(4) { width: 18px; height: 18px; top: 120px; left: 110px; }
+.celestial-visual-fallback.planet .crater:nth-child(5) { width: 10px; height: 10px; top: 45px; left: 120px; }
+.celestial-visual-fallback.nebula {
+  border-radius: 50%; overflow: hidden; background: #0a0a1e;
+  animation: nebulaBreath 4s ease-in-out infinite;
+}
+.celestial-visual-fallback.nebula .nebula-layer {
+  position: absolute; inset: -20%; border-radius: 50%;
+  filter: blur(24px); opacity: 0.7; mix-blend-mode: screen;
+  animation: fluidDrift var(--drift-dur, 6s) ease-in-out infinite;
+  animation-delay: var(--drift-delay, 0s);
+}
+.celestial-visual-fallback.nebula .nebula-layer:nth-child(1) { width: 120%; height: 120%; }
+.celestial-visual-fallback.nebula .nebula-layer:nth-child(2) { width: 100%; height: 100%; animation-delay: calc(var(--drift-delay, 0s) - 2s); }
+.celestial-visual-fallback.nebula .nebula-layer:nth-child(3) { width: 80%; height: 80%; animation-delay: calc(var(--drift-delay, 0s) - 4s); }
+
+/* ============ Namecard ============ */
+.namecard { text-align: center; margin-bottom: 20px; animation: slideUp 0.5s ease-out 0.15s both; }
+.namecard .cn-name { font-size: 1.8rem; font-weight: 800; color: #fff; letter-spacing: 0.06em; }
+.namecard .en-name { font-size: 1rem; color: var(--color-text-secondary); letter-spacing: 0.08em; margin: 2px 0 6px; }
+.namecard .title-tag {
+  display: inline-block; padding: 4px 16px; border-radius: 14px;
+  font-size: 0.8rem; font-weight: 600; letter-spacing: 0.05em;
+  background: rgba(255,255,255,0.08); color: var(--color-accent-cyan);
+  border: 1px solid rgba(255,255,255,0.1);
+}
+
+/* ============ Science Dashboard ============ */
+.science-dashboard {
+  display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;
+  animation: slideUp 0.5s ease-out 0.3s both;
+}
+.stat-card {
+  flex: 1; min-width: 100px; padding: 12px 10px; border-radius: var(--radius-md);
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+  text-align: center;
+}
+.stat-card .stat-icon { font-size: 1.3rem; margin-bottom: 4px; }
+.stat-card .stat-value { font-size: 1.1rem; font-weight: 700; color: #fff; }
+.stat-card .stat-unit { font-size: 0.7rem; color: var(--color-text-secondary); }
+.stat-card .stat-label { font-size: 0.7rem; color: var(--color-text-dim); margin-top: 2px; }
+
+/* ============ Science Fact ============ */
+.science-fact {
+  padding: 14px 16px; border-radius: var(--radius-md);
+  background: rgba(255,255,255,0.03); border-left: 3px solid var(--color-accent-cyan);
+  margin-bottom: 22px; animation: slideUp 0.5s ease-out 0.45s both;
+}
+.science-fact p {
+  font-size: 0.88rem; color: rgba(200,215,255,0.8); line-height: 1.6;
+  font-style: italic;
+}
+
+/* ============ Modal Actions ============ */
+.modal-actions {
+  display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+  animation: slideUp 0.5s ease-out 0.6s both;
+}
+.modal-actions button {
+  padding: 10px 22px; border-radius: 22px; border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.06); color: #c8d0ff; font-size: 0.88rem;
+  cursor: pointer; letter-spacing: 0.04em; transition: all var(--dur-normal);
+  backdrop-filter: blur(8px);
+}
+.modal-actions button:hover {
+  background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.35); color: #fff;
+}
+.modal-actions button.btn-primary {
+  background: linear-gradient(135deg, rgba(108,92,231,0.4), rgba(162,155,254,0.3));
+  border-color: rgba(162,155,254,0.4); color: #fff; font-weight: 600;
+}
+.modal-actions button.btn-gold {
+  border-color: rgba(240,192,64,0.4); color: var(--color-accent-gold);
+}
+.modal-actions button.btn-gold:hover {
+  background: rgba(240,192,64,0.12); box-shadow: 0 0 20px rgba(240,192,64,0.15);
+}
+
+/* ============ Collection Panel ============ */
+#collection-panel {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 380px; max-width: 90vw;
+  background: rgba(15,15,40,0.95); backdrop-filter: blur(24px);
+  border-left: 1px solid rgba(255,255,255,0.1);
+  z-index: var(--z-panel); transform: translateX(100%);
+  transition: transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
+  display: flex; flex-direction: column;
+  box-shadow: -10px 0 40px rgba(0,0,0,0.5);
+}
+#collection-panel.open { transform: translateX(0); }
+.panel-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: var(--z-panel-backdrop);
+  display: none;
+}
+.panel-backdrop.active { display: block; }
+.panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 24px; border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.panel-header h3 { font-size: 1.2rem; color: #fff; letter-spacing: 0.06em; }
+.panel-header .close-btn {
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.06); color: #c8d0ff; font-size: 1.1rem;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all var(--dur-normal);
+}
+.panel-header .close-btn:hover { background: rgba(255,80,80,0.2); border-color: rgba(255,100,100,0.4); }
+.panel-stats {
+  display: flex; gap: 16px; padding: 12px 24px; border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.panel-stats span { font-size: 0.8rem; color: var(--color-text-secondary); }
+.panel-stats strong { color: #fff; }
+.collection-grid {
+  flex: 1; overflow-y: auto; padding: 16px 20px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 12px; align-content: start;
+}
+.collection-grid::-webkit-scrollbar { width: 4px; }
+.collection-grid::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 2px; }
+.collection-card {
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius-md); padding: 12px 8px; text-align: center;
+  cursor: pointer; transition: all var(--dur-normal);
+  animation: fadeIn 0.35s ease-out both;
+}
+.collection-card:hover {
+  background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2);
+  transform: translateY(-2px);
+}
+.collection-card .card-visual {
+  width: 50px; height: 50px; border-radius: 50%; margin: 0 auto 8px;
+  box-shadow: 0 0 12px var(--card-glow, rgba(255,255,255,0.1));
+  overflow: hidden; position: relative;
+}
+.collection-card .card-name { font-size: 0.78rem; color: #e0e0ff; font-weight: 600; }
+.collection-card .card-count {
+  font-size: 0.68rem; color: var(--color-text-dim); margin-top: 2px;
+}
+.collection-card .card-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 8px;
+  font-size: 0.65rem; font-weight: 600; margin-top: 4px;
+  background: rgba(34,211,238,0.15); color: var(--color-accent-cyan);
+}
+.collection-empty {
+  grid-column: 1 / -1; text-align: center; padding: 40px 20px;
+  color: var(--color-text-dim);
+}
+.collection-empty .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+.collection-empty p { font-size: 0.9rem; }
+
+/* ============ Particle Layer ============ */
+#particle-layer { position: fixed; inset: 0; pointer-events: none; z-index: var(--z-particles); }
+.particle {
+  position: absolute; pointer-events: none;
+  animation: particleFly var(--p-dur, 1s) ease-out forwards;
+}
+@keyframes particleFly {
+  0% { opacity: 1; transform: translate(0, 0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.3); }
+}
+
+/* Burst flash overlay */
+.burst-flash {
+  position: absolute; inset: -40px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,0.6) 0%, transparent 70%);
+  pointer-events: none; opacity: 0; z-index: 10;
+}
+.burst-flash.active { animation: flashBurst 0.5s ease-out forwards; }
+@keyframes flashBurst {
+  0% { opacity: 0; transform: scale(0.5); }
+  30% { opacity: 0.9; transform: scale(1.3); }
+  100% { opacity: 0; transform: scale(2); }
+}
+
+/* Radial burst lines */
+.burst-rays {
+  position: absolute; inset: -60%; pointer-events: none; opacity: 0; z-index: 9;
+}
+.burst-rays.active { animation: raysBurst 0.7s ease-out forwards; }
+.burst-rays::before {
+  content: ''; position: absolute; top: 50%; left: 50%; width: 4px; height: 100%;
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(255,255,255,0.7) 5deg, transparent 10deg,
+    transparent 30deg, rgba(255,255,255,0.5) 35deg, transparent 40deg,
+    transparent 60deg, rgba(255,255,255,0.6) 65deg, transparent 70deg,
+    transparent 90deg, rgba(255,255,255,0.5) 95deg, transparent 100deg,
+    transparent 120deg, rgba(255,255,255,0.7) 125deg, transparent 130deg,
+    transparent 150deg, rgba(255,255,255,0.5) 155deg, transparent 160deg,
+    transparent 180deg, rgba(255,255,255,0.6) 185deg, transparent 190deg,
+    transparent 210deg, rgba(255,255,255,0.5) 215deg, transparent 220deg,
+    transparent 240deg, rgba(255,255,255,0.7) 245deg, transparent 250deg,
+    transparent 270deg, rgba(255,255,255,0.5) 275deg, transparent 280deg,
+    transparent 300deg, rgba(255,255,255,0.6) 305deg, transparent 310deg,
+    transparent 330deg, rgba(255,255,255,0.5) 335deg, transparent 340deg,
+    transparent 360deg);
+  transform: translate(-50%, -50%);
+}
+@keyframes raysBurst {
+  0% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  40% { opacity: 1; transform: scale(1.2) rotate(90deg); }
+  100% { opacity: 0; transform: scale(1.8) rotate(180deg); }
+}
+
+/* Mystery glow */
+.mystery-glow {
+  position: absolute; width: 120px; height: 120px; border-radius: 50%;
+  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  pointer-events: none; opacity: 0; z-index: 5;
+  filter: blur(30px);
+}
+.mystery-glow.active { animation: mysteryPulse 0.8s ease-out forwards; }
+@keyframes mysteryPulse {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(2); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(3); }
+}
+
+/* ============ Toast ============ */
+#toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: var(--z-toast); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast {
+  background: rgba(25,25,55,0.9); backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,215,0,0.3); color: #ffd700;
+  padding: 10px 24px; border-radius: 24px; font-weight: 600;
+  letter-spacing: 0.04em; font-size: 0.85rem;
+  animation: toastIn 0.4s ease-out, toastOut 0.35s 2.5s ease-in forwards;
+  white-space: nowrap;
+}
+.toast.success { border-color: rgba(34,211,238,0.4); color: var(--color-accent-cyan); }
+.toast.info { border-color: rgba(168,85,247,0.4); color: #c0a0ff; }
+
+/* ============ Keyframes ============ */
+@keyframes floatBox {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes floatBoxHover {
+  0%, 100% { transform: translateY(-4px); }
+  25% { transform: translateY(-14px) translateX(1px); }
+  75% { transform: translateY(-6px) translateX(-1px); }
+}
+@keyframes pulseIcon {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.08); }
+}
+@keyframes orbitSpin {
+  from { transform: rotate(0deg) translateX(130px) rotate(0deg); }
+  to { transform: rotate(360deg) translateX(130px) rotate(-360deg); }
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes modalEnter {
+  0% { opacity: 0; transform: scale(0.3) translateY(40px); }
+  60% { transform: scale(1.03) translateY(-4px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes modalExit {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.3) translateY(40px); }
+}
+@keyframes planetReveal {
+  0% { transform: scale(0); opacity: 0; }
+  60% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes planetRotate {
+  from { background-position: 0% 50%; }
+  to { background-position: 200% 50%; }
+}
+@keyframes ringReveal {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotateX(75deg) scale(0); }
+  100% { opacity: 1; transform: translate(-50%, -50%) rotateX(75deg) scale(1); }
+}
+@keyframes nebulaBreath {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+@keyframes fluidDrift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  25% { transform: translate(6px, -4px) scale(1.05); }
+  50% { transform: translate(-4px, 6px) scale(0.97); }
+  75% { transform: translate(-6px, -2px) scale(1.03); }
+}
+@keyframes toastIn { from { opacity: 0; transform: translateY(-16px); } }
+@keyframes toastOut { to { opacity: 0; transform: translateY(-8px); } }
+
+/* Box charging animation */
+.box-3d.charging { animation: chargeShake 0.1s linear infinite; }
+@keyframes chargeShake {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-2px, 1px); }
+  50% { transform: translate(2px, -1px); }
+  75% { transform: translate(1px, 2px); }
+  100% { transform: translate(0, 0); }
+}
+.box-3d.bursting { animation: boxBurst 0.4s ease-in forwards; }
+@keyframes boxBurst {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.25); opacity: 0.6; }
+  100% { transform: scale(0); opacity: 0; }
+}
+
+/* Stat bar animation */
+.stat-card .stat-bar { height: 3px; border-radius: 2px; margin-top: 6px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.stat-card .stat-bar-fill { height: 100%; border-radius: 2px; background: var(--color-accent-cyan); width: 0; transition: width 1s ease-out 0.5s; }
+
+/* ============ Responsive ============ */
+@media (max-width: 768px) {
+  .box-area { gap: 28px; }
+  .box-section { min-width: 260px; max-width: 340px; }
+  .box-wrapper { width: 180px; height: 210px; }
+  .box-face.front, .box-face.back { width: 164px; height: 194px; top: 8px; left: 8px; }
+  .box-face.top, .box-face.bottom { width: 164px; height: 34px; left: 8px; }
+  .box-face.top { top: -9px; }
+  .box-face.bottom { bottom: -9px; }
+  .box-face.left, .box-face.right { width: 34px; height: 194px; top: 8px; }
+  .box-face.left { left: -9px; }
+  .box-face.right { right: -9px; }
+  .box-question { font-size: 3.2rem; }
+  .orbit-ring { width: 220px; height: 220px; }
+  .orbit-dot { animation: orbitSpin 3s linear infinite; }
+  @keyframes orbitSpin {
+    from { transform: rotate(0deg) translateX(110px) rotate(0deg); }
+    to { transform: rotate(360deg) translateX(110px) rotate(-360deg); }
+  }
+  header h1 { font-size: 2rem; }
+  #collection-panel { width: 320px; }
+  .celestial-image-wrapper { width: 220px; height: 220px; }
+  .celestial-image-wrapper.nebula-img { width: 260px; height: 190px; }
+  .modal-content { padding: 16px 20px 20px; }
+}
+
+@media (max-width: 480px) {
+  .box-area { flex-direction: column; gap: 32px; }
+  .box-section { max-width: 100%; }
+  .box-wrapper { width: 160px; height: 190px; }
+  .box-face.front, .box-face.back { width: 146px; height: 174px; top: 8px; left: 7px; }
+  .box-face.top, .box-face.bottom { width: 146px; height: 30px; left: 7px; }
+  .box-face.top { top: -8px; }
+  .box-face.bottom { bottom: -8px; }
+  .box-face.left, .box-face.right { width: 30px; height: 174px; top: 8px; }
+  .box-face.left { left: -8px; }
+  .box-face.right { right: -8px; }
+  .box-question { font-size: 2.6rem; }
+  .orbit-ring { width: 190px; height: 190px; }
+  @keyframes orbitSpin {
+    from { transform: rotate(0deg) translateX(95px) rotate(0deg); }
+    to { transform: rotate(360deg) translateX(95px) rotate(-360deg); }
+  }
+  header h1 { font-size: 1.6rem; }
+  .modal-content { padding: 14px 14px 16px; max-width: 96vw; }
+  .celestial-image-wrapper { width: 170px; height: 170px; }
+  .celestial-image-wrapper.nebula-img { width: 240px; height: 150px; }
+  .celestial-visual-fallback { width: 130px; height: 130px; }
+  .celestial-visual-fallback.planet.has-ring::after { width: 200px; height: 46px; }
+  .science-dashboard { flex-direction: column; gap: 8px; }
+  .stat-card { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 14px; }
+  .stat-card .stat-icon { margin-bottom: 0; }
+  .stat-card .stat-bar { display: none; }
+  #collection-panel { width: 100vw; max-width: 100vw; }
+}
+</style>
+</head>
+<body>
+
+<!-- Starfield Canvas -->
+<canvas id="starfieldCanvas"></canvas>
+
+<!-- Particle Layer -->
+<div id="particle-layer"></div>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<!-- Collection Panel Backdrop -->
+<div class="panel-backdrop" id="panelBackdrop"></div>
+
+<!-- Main App Container -->
+<div id="app-container">
+  <header>
+    <h1>🌌 宇宙盲盒</h1>
+    <p class="subtitle">COSMIC MYSTERY BOX</p>
+  </header>
+
+  <main class="box-area">
+    <!-- Box A: Planets -->
+    <section class="box-section planet-box" id="boxPlanet">
+      <div class="box-wrapper" id="boxPlanetWrapper">
+        <div class="box-3d" id="boxPlanet3d">
+          <div class="box-face front">
+            <div class="box-decor"></div>
+            <span class="box-question">?</span>
+            <div class="burst-flash" id="planetFlash"></div>
+          </div>
+          <div class="box-face back"></div>
+          <div class="box-face top"></div>
+          <div class="box-face bottom"></div>
+          <div class="box-face left"></div>
+          <div class="box-face right"></div>
+          <div class="burst-rays" id="planetRays"></div>
+          <div class="mystery-glow" id="planetGlow"></div>
+        </div>
+        <div class="orbit-ring" id="planetOrbit">
+          <div class="orbit-dot"></div><div class="orbit-dot"></div>
+          <div class="orbit-dot"></div><div class="orbit-dot"></div>
+          <div class="orbit-dot"></div><div class="orbit-dot"></div>
+          <div class="orbit-dot"></div><div class="orbit-dot"></div>
+        </div>
+      </div>
+      <span class="box-label">🪐 SOLAR SYSTEM / 行星系列</span>
+      <button class="draw-btn" id="btnDrawPlanet">✨ 抽取行星</button>
+    </section>
+
+    <!-- Box B: Nebulae -->
+    <section class="box-section nebula-box" id="boxNebula">
+      <div class="box-wrapper" id="boxNebulaWrapper">
+        <div class="box-3d" id="boxNebula3d">
+          <div class="box-face front">
+            <div class="box-decor"></div>
+            <span class="box-question">?</span>
+            <div class="burst-flash" id="nebulaFlash"></div>
+          </div>
+          <div class="box-face back"></div>
+          <div class="box-face top"></div>
+          <div class="box-face bottom"></div>
+          <div class="box-face left"></div>
+          <div class="box-face right"></div>
+          <div class="burst-rays" id="nebulaRays"></div>
+          <div class="mystery-glow" id="nebulaGlow"></div>
+        </div>
+        <div class="orbit-ring" id="nebulaOrbit">
+          <div class="orbit-dot"></div><div class="orbit-dot"></div>
+          <div class="orbit-dot"></div><div class="orbit-dot"></div>
+          <div class="orbit-dot"></div><div class="orbit-dot"></div>
+          <div class="orbit-dot"></div><div class="orbit-dot"></div>
+        </div>
+      </div>
+      <span class="box-label">🌌 NEBULA / 星云系列</span>
+      <button class="draw-btn" id="btnDrawNebula">✨ 抽取星云</button>
+    </section>
+  </main>
+
+  <footer class="actions-bar">
+    <button class="action-btn" id="btnCollection">
+      📦 我的收藏 <span class="badge" id="collectionBadge" style="display:none">0</span>
+    </button>
+  </footer>
+</div>
+
+<!-- Result Modal -->
+<div id="modal-overlay">
+  <div class="modal-backdrop" id="modalBackdrop"></div>
+  <div class="modal-content" id="modalContent">
+    <button class="modal-close-btn" id="modalCloseBtn">✕</button>
+    <div class="celestial-image-wrapper" id="celestialImageWrapper">
+      <div class="img-loader"></div>
+      <img id="celestialImage" src="" alt="" style="display:none">
+    </div>
+    <div class="celestial-visual-fallback" id="celestialVisualFallback" style="display:none"></div>
+    <div class="namecard">
+      <div class="cn-name" id="modalNameCN"></div>
+      <div class="en-name" id="modalNameEN"></div>
+      <span class="title-tag" id="modalTitle"></span>
+    </div>
+    <div class="science-dashboard" id="modalDashboard"></div>
+    <div class="science-fact"><p id="modalFact"></p></div>
+    <div class="modal-actions">
+      <button class="btn-primary" id="btnDrawAgain">🎲 再抽一次</button>
+      <button class="btn-gold" id="btnAddCollection">📦 加入收藏</button>
+      <button id="btnShare">📸 分享</button>
+    </div>
+  </div>
+</div>
+
+<!-- Collection Panel -->
+<div id="collection-panel">
+  <div class="panel-header">
+    <h3>📦 我的收藏</h3>
+    <button class="close-btn" id="btnClosePanel">✕</button>
+  </div>
+  <div class="panel-stats">
+    <span>行星: <strong id="statPlanets">0</strong>/8</span>
+    <span>星云: <strong id="statNebulae">0</strong>/6</span>
+    <span>总抽取: <strong id="statTotal">0</strong></span>
+  </div>
+  <div class="collection-grid" id="collectionGrid">
+    <div class="collection-empty">
+      <div class="empty-icon">🌠</div>
+      <p>还没有收藏任何天体</p>
+      <p style="font-size:0.78rem">快去拆盲盒吧～</p>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden share canvas -->
+<canvas id="shareCanvas" style="display:none" width="600" height="800"></canvas>
+
+<script>
+(function() {
+  // ============================================================
+  // DATA: Planets
+  // ============================================================
+  const PLANETS = [
+    {
+      id: 'mercury', nameCN: '水星', nameEN: 'Mercury', title: '太阳系的急先锋', type: 'planet',
+      image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Mercury_in_true_color.jpg/640px-Mercury_in_true_color.jpg',
+      visual: { gradient: 'radial-gradient(circle at 35% 35%, #d4d4d4, #a0a0a0, #6e6e6e, #4a4a4a)', glow: 'rgba(180,180,180,0.4)', hasRing: false, size: 'small', craters: 5 },
+      science: [
+        { icon: '☀️', value: '5790万', unit: 'km', label: '距太阳' },
+        { icon: '⚖️', value: '0.055', unit: 'M🜨', label: '质量' },
+        { icon: '🌡️', value: '-173~427', unit: '°C', label: '表面温度' }
+      ],
+      fact: '水星虽然离太阳最近，但并不是太阳系中最热的行星——金星才是！它没有大气层保温，夜晚温度会骤降到-173°C。'
+    },
+    {
+      id: 'venus', nameCN: '金星', nameEN: 'Venus', title: '夜空中最亮的星', type: 'planet',
+      image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Venus-real_color.jpg/640px-Venus-real_color.jpg',
+      visual: { gradient: 'radial-gradient(circle at 35% 35%, #f5e6b8, #e8c84a, #c4943a, #8b6914)', glow: 'rgba(240,210,100,0.45)', hasRing: false, size: 'medium', craters: 3 },
+      science: [
+        { icon: '☀️', value: '1.08亿', unit: 'km', label: '距太阳' },
+        { icon: '⚖️', value: '0.815', unit: 'M🜨', label: '质量' },
+        { icon: '🌡️', value: '462', unit: '°C', label: '表面温度' }
+      ],
+      fact: '虽然是爱神的名字，但金星表面下着硫酸雨，是个真正的地狱。它的一天比一年还长——自转一圈需243个地球日，公转只需225天！'
+    },
+    {
+      id: 'earth', nameCN: '地球', nameEN: 'Earth', title: '已知唯一的生命家园', type: 'planet',
+      image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/The_Earth_seen_from_Apollo_17.jpg/640px-The_Earth_seen_from_Apollo_17.jpg',
+      visual: { gradient: 'radial-gradient(circle at 35% 35%, #6eb5ff, #2d7dd2, #1a5276, #27ae60 68%, #1e8449 100%)', glow: 'rgba(100,180,255,0.45)', hasRing: false, size: 'medium', craters: 2 },
+      science: [
+        { icon: '☀️', value: '1.496亿', unit: 'km', label: '距太阳' },
+        { icon: '⚖️', value: '1', unit: 'M🜨', label: '质量' },
+        { icon: '🌡️', value: '-89~57', unit: '°C', label: '表面温度' }
+      ],
+      fact: '地球是太阳系中唯一不以神话人物命名的行星——它的名字源自古英语"地面"一词。我们目前所知宇宙中唯一的生命绿洲。'
+    },
+    {
+      id: 'mars', nameCN: '火星', nameEN: 'Mars', title: '红色星球的呼唤', type: 'planet',
+      image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/OSIRIS_Mars_true_color.jpg/640px-OSIRIS_Mars_true_color.jpg',
+      visual: { gradient: 'radial-gradient(circle at 35% 35%, #e8784a, #c1440e, #8b2500, #5c1800)', glow: 'rgba(230,120,60,0.45)', hasRing: false, size: 'small', craters: 6 },
+      science: [
+        { icon: '☀️', value: '2.279亿', unit: 'km', label: '距太阳' },
+        { icon: '⚖️', value: '0.107', unit: 'M🜨', label: '质量' },
+        { icon: '🌡️', value: '-140~20', unit: '°C', label: '表面温度' }
+      ],
+      fact: '火星上的奥林帕斯山是太阳系已知最高山峰，高达21.9公里，几乎是珠穆朗玛峰的2.5倍！它的红色来自表面丰富的氧化铁——说白了就是生锈了。'
+    },
+    {
+      id: 'jupiter', nameCN: '木星', nameEN: 'Jupiter', title: '行星之王', type: 'planet',
+      image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/Jupiter_and_its_shrunken_Great_Red_Spot.jpg/640px-Jupiter_and_its_shrunken_Great_Red_Spot.jpg',
+      visual: { gradient: 'radial-gradient(circle at 35% 35%, #f5d5a0, #d4a35c, #c08440, #a06030, #d4a35c 55%, #f5d5a0 78%, #c08440 100%)', glow: 'rgba(220,180,100,0.5)', hasRing: false, size: 'large', craters: 0, hasStripes: true },
+      science: [
+        { icon: '☀️', value: '7.785亿', unit: 'km', label: '距太阳' },
+        { icon: '⚖️', value: '317.8', unit: 'M🜨', label: '质量' },
+        { icon: '🌡️', value: '-145', unit: '°C', label: '云顶温度' }
+      ],
+      fact: '木星的大红斑是一个持续了至少350年的巨型风暴，比地球还大！它的质量是太阳系其他所有行星质量总和的2.5倍。'
+    },
+    {
+      id: 'saturn', nameCN: '土星', nameEN: 'Saturn', title: '光环的守护者', type: 'planet',
+      image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Saturn_during_Equinox.jpg/640px-Saturn_during_Equinox.jpg',
+      visual: { gradient: 'radial-gradient(circle at 35% 35%, #f0dcb4, #d4b87a, #c4a050, #a08030)', glow: 'rgba(220,190,120,0.45)', hasRing: true, size: 'large', craters: 0 },
+      science: [
+        { icon: '☀️', value: '14.34亿', unit: 'km', label: '距太阳' },
+        { icon: '⚖️', value: '95.16', unit: 'M🜨', label: '质量' },
+        { icon: '🌡️', value: '-178', unit: '°C', label: '云顶温度' }
+      ],
+      fact: '土星的密度比水还低——如果有一个足够大的浴缸，土星理论上可以浮在水面上！它美丽的光环主要由冰碎片和岩石颗粒组成。'
+    },
+    {
+      id: 'uranus', nameCN: '天王星', nameEN: 'Uranus', title: '冰巨人的蓝色微笑', type: 'planet',
+      image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3d/Uranus2.jpg/640px-Uranus2.jpg',
+      visual: { gradient: 'radial-gradient(circle at 35% 35%, #b8e8f0, #7ec8d8, #4fa8b8, #2d8090)', glow: 'rgba(140,210,220,0.45)', hasRing: false, size: 'medium', craters: 0 },
+      science: [
+        { icon: '☀️', value: '28.71亿', unit: 'km', label: '距太阳' },
+        { icon: '⚖️', value: '14.54', unit: 'M🜨', label: '质量' },
+        { icon: '🌡️', value: '-224', unit: '°C', label: '大气温度' }
+      ],
+      fact: '天王星几乎是"躺着"自转的——自转轴倾斜了约98度，像一个滚动的球！它是太阳系中最冷的行星，比海王星还冷。'
+    },
+    {
+      id: 'neptune', nameCN: '海王星', nameEN: 'Neptune', title: '深蓝的风暴之眼', type: 'planet',
+      image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Neptune_Full.jpg/640px-Neptune_Full.jpg',
+      visual: { gradient: 'radial-gradient(circle at 35% 35%, #4060f0, #2030d0, #1018a0, #081060)', glow: 'rgba(60,90,240,0.5)', hasRing: false, size: 'medium', craters: 0 },
+      science: [
+        { icon: '☀️', value: '44.95亿', unit: 'km', label: '距太阳' },
+        { icon: '⚖️', value: '17.15', unit: 'M🜨', label: '质量' },
+        { icon: '🌡️', value: '-218', unit: '°C', label: '大气温度' }
+      ],
+      fact: '海王星拥有太阳系中最强的风暴，风速可达每小时2100公里——是地球超强台风的10倍！它是通过数学预测而非直接观测发现的第一颗行星。'
+    }
+  ];
+
+  // ============================================================
+  // DATA: Nebulae
+  // ============================================================
+  const NEBULAE = [
+    {
+      id: 'pillars-of-creation', nameCN: '创生之柱', nameEN: 'Pillars of Creation', title: '恒星诞生的摇篮', type: 'nebula',
+      image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Pillars_of_creation_2014_HST_WFC3-UVIS_full-res_denoised.jpg/640px-Pillars_of_creation_2014_HST_WFC3-UVIS_full-res_denoised.jpg',
+      visual: {
+        layers: [
+          'radial-gradient(ellipse at 30% 50%, #5c2d5c 0%, transparent 60%)',
+          'radial-gradient(ellipse at 60% 40%, #8b4f8b 0%, transparent 50%)',
+          'radial-gradient(ellipse at 50% 60%, #c77d8b 0%, transparent 55%)',
+          'radial-gradient(ellipse at 40% 50%, #e8b898 0%, transparent 40%)'
+        ],
+        driftDur: '8s', driftDelay: '0s'
+      },
+      science: [
+        { icon: '📍', value: '7000', unit: '光年', label: '距地球' },
+        { icon: '📏', value: '4-5', unit: '光年', label: '跨度' },
+        { icon: '🏷️', value: '发射星云', unit: '', label: '类型' }
+      ],
+      fact: '创生之柱位于鹰状星云中，哈勃望远镜在1995年拍摄的照片被称为"哈勃最伟大的作品之一"。这些气体柱是新生恒星的孵化场。'
+    },
+    {
+      id: 'rosette-nebula', nameCN: '玫瑰星云', nameEN: 'Rosette Nebula', title: '宇宙中的玫瑰花', type: 'nebula',
+      image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Rosette_Nebula_NGC_2244.jpg/640px-Rosette_Nebula_NGC_2244.jpg',
+      visual: {
+        layers: [
+          'radial-gradient(ellipse at 50% 50%, #4a154b 0%, transparent 50%)',
+          'radial-gradient(ellipse at 40% 45%, #8b2252 0%, transparent 45%)',
+          'radial-gradient(ellipse at 55% 55%, #d4465a 0%, transparent 50%)',
+          'radial-gradient(ellipse at 50% 50%, #f0a0a0 0%, transparent 35%)'
+        ],
+        driftDur: '10s', driftDelay: '-3s'
+      },
+      science: [
+        { icon: '📍', value: '5200', unit: '光年', label: '距地球' },
+        { icon: '📏', value: '130', unit: '光年', label: '跨度' },
+        { icon: '🏷️', value: '发射星云', unit: '', label: '类型' }
+      ],
+      fact: '玫瑰星云中心的疏散星团NGC 2244的恒星风在星云中心吹出了一个巨大空洞，形成了玫瑰花瓣般的结构——距离我们5200光年的宇宙浪漫。'
+    },
+    {
+      id: 'orion-nebula', nameCN: '猎户座大星云', nameEN: 'Orion Nebula', title: '肉眼可见的恒星育婴室', type: 'nebula',
+      image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Orion_Nebula_-_Hubble_2006_mosaic_18000.jpg/640px-Orion_Nebula_-_Hubble_2006_mosaic_18000.jpg',
+      visual: {
+        layers: [
+          'radial-gradient(ellipse at 45% 50%, #2d4070 0%, transparent 55%)',
+          'radial-gradient(ellipse at 55% 45%, #4a6fa0 0%, transparent 48%)',
+          'radial-gradient(ellipse at 50% 50%, #8ba8c8 0%, transparent 45%)',
+          'radial-gradient(ellipse at 48% 52%, #c0e0f0 0%, transparent 35%)'
+        ],
+        driftDur: '6s', driftDelay: '-1s'
+      },
+      science: [
+        { icon: '📍', value: '1344', unit: '光年', label: '距地球' },
+        { icon: '📏', value: '24', unit: '光年', label: '跨度' },
+        { icon: '🏷️', value: '弥漫星云', unit: '', label: '类型' }
+      ],
+      fact: '猎户座大星云是北半球冬季最明亮的星云，在晴朗的夜空甚至可以用肉眼看到它模糊的光芒。它是离我们最近的大质量恒星形成区。'
+    },
+    {
+      id: 'butterfly-nebula', nameCN: '蝴蝶星云', nameEN: 'Butterfly Nebula', title: '垂死恒星的华丽谢幕', type: 'nebula',
+      image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/NGC_6302_Hubble_2009.full.jpg/640px-NGC_6302_Hubble_2009.full.jpg',
+      visual: {
+        layers: [
+          'radial-gradient(ellipse at 40% 50%, #3d0070 0%, transparent 50%)',
+          'radial-gradient(ellipse at 60% 50%, #7b2d8b 0%, transparent 48%)',
+          'radial-gradient(ellipse at 50% 45%, #c870d0 0%, transparent 50%)',
+          'radial-gradient(ellipse at 50% 55%, #f0b0f0 0%, transparent 35%)'
+        ],
+        driftDur: '5s', driftDelay: '-2s'
+      },
+      science: [
+        { icon: '📍', value: '3800', unit: '光年', label: '距地球' },
+        { icon: '📏', value: '2', unit: '光年', label: '跨度' },
+        { icon: '🏷️', value: '行星状星云', unit: '', label: '类型' }
+      ],
+      fact: '蝴蝶星云中心那颗垂死的恒星表面温度高达22万摄氏度——是太阳表面温度的40倍！它美丽的双叶结构是恒星死亡时喷发出的气体形成的。'
+    },
+    {
+      id: 'helix-nebula', nameCN: '螺旋星云', nameEN: 'Helix Nebula', title: '上帝之眼', type: 'nebula',
+      image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/NGC7293_%282004%29.jpg/640px-NGC7293_%282004%29.jpg',
+      visual: {
+        layers: [
+          'radial-gradient(ellipse at 50% 50%, #204080 0%, transparent 48%)',
+          'radial-gradient(ellipse at 48% 48%, #4070b0 0%, transparent 40%)',
+          'radial-gradient(ellipse at 52% 52%, #80a8d8 0%, transparent 42%)',
+          'radial-gradient(ellipse at 50% 50%, #c0d8f0 0%, transparent 25%)'
+        ],
+        driftDur: '12s', driftDelay: '-4s'
+      },
+      science: [
+        { icon: '📍', value: '655', unit: '光年', label: '距地球' },
+        { icon: '📏', value: '2.5', unit: '光年', label: '跨度' },
+        { icon: '🏷️', value: '行星状星云', unit: '', label: '类型' }
+      ],
+      fact: '螺旋星云距离我们相对较近，哈勃拍摄的清晰照片让它获得了"上帝之眼"的昵称——看起来像一只巨大的宇宙眼睛在凝视着我们。'
+    },
+    {
+      id: 'crab-nebula', nameCN: '蟹状星云', nameEN: 'Crab Nebula', title: '超新星爆炸的遗迹', type: 'nebula',
+      image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Crab_Nebula.jpg/640px-Crab_Nebula.jpg',
+      visual: {
+        layers: [
+          'radial-gradient(ellipse at 50% 50%, #3d2050 0%, transparent 52%)',
+          'radial-gradient(ellipse at 45% 48%, #7b4080 0%, transparent 45%)',
+          'radial-gradient(ellipse at 55% 52%, #b870a0 0%, transparent 48%)',
+          'radial-gradient(ellipse at 50% 50%, #e0a0c0 0%, transparent 30%)'
+        ],
+        driftDur: '7s', driftDelay: '-1.5s'
+      },
+      science: [
+        { icon: '📍', value: '6500', unit: '光年', label: '距地球' },
+        { icon: '📏', value: '11', unit: '光年', label: '跨度' },
+        { icon: '🏷️', value: '超新星遗迹', unit: '', label: '类型' }
+      ],
+      fact: '蟹状星云是公元1054年超新星爆炸的遗迹——中国古代天文学家详细记录了这次"客星"的出现，白天可见长达23天！'
+    }
+  ];
+
+  // ============================================================
+  // STATE MANAGER
+  // ============================================================
+  const STORAGE_KEY = 'cosmic_mystery_box';
+  const StateManager = {
+    data: { collection: [], drawHistory: [], totalDraws: 0, version: 1 },
+
+    load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          this.data.collection = Array.isArray(parsed.collection) ? parsed.collection : [];
+          this.data.drawHistory = Array.isArray(parsed.drawHistory) ? parsed.drawHistory : [];
+          this.data.totalDraws = typeof parsed.totalDraws === 'number' ? parsed.totalDraws : 0;
+          this.data.version = parsed.version || 1;
+        }
+      } catch(e) { /* corrupt data, use defaults */ }
+    },
+
+    save() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data)); } catch(e) {}
+    },
+
+    addDraw(celestialId, celestialType) {
+      this.data.totalDraws++;
+      this.data.drawHistory.push({
+        celestialId, celestialType,
+        drawnAt: new Date().toISOString()
+      });
+      if (this.data.drawHistory.length > 100) this.data.drawHistory.shift();
+
+      const existing = this.data.collection.find(
+        c => c.celestialId === celestialId && c.celestialType === celestialType
+      );
+      if (existing) {
+        existing.drawCount++;
+        existing.lastDrawnAt = new Date().toISOString();
+      } else {
+        this.data.collection.push({
+          celestialId, celestialType, drawCount: 1,
+          firstDrawnAt: new Date().toISOString(),
+          lastDrawnAt: new Date().toISOString()
+        });
+      }
+      this.save();
+      return !existing; // true = newly collected
+    },
+
+    isCollected(celestialId) {
+      return this.data.collection.some(c => c.celestialId === celestialId);
+    },
+
+    getCollection() {
+      return [...this.data.collection];
+    },
+
+    getStats() {
+      const planets = this.data.collection.filter(c => c.celestialType === 'planet').length;
+      const nebulae = this.data.collection.filter(c => c.celestialType === 'nebula').length;
+      return {
+        planets, nebulae, total: this.data.totalDraws,
+        uniqueTotal: this.data.collection.length
+      };
+    }
+  };
+
+  // ============================================================
+  // STARFIELD
+  // ============================================================
+  const Starfield = {
+    canvas: null, ctx: null,
+    stars: [], shootingStars: [],
+
+    init(canvasEl) {
+      this.canvas = canvasEl;
+      this.ctx = canvasEl.getContext('2d');
+      this.resize();
+      this.generateStars();
+      window.addEventListener('resize', () => this.resize());
+      this.animate();
+    },
+
+    resize() {
+      this.canvas.width = window.innerWidth;
+      this.canvas.height = window.innerHeight;
+    },
+
+    generateStars() {
+      this.stars = [];
+      for (let i = 0; i < 250; i++) {
+        this.stars.push({
+          x: Math.random() * this.canvas.width,
+          y: Math.random() * this.canvas.height,
+          r: Math.random() * 2 + 0.5,
+          opacity: Math.random(),
+          twinkleSpeed: Math.random() * 0.02 + 0.005,
+          twinklePhase: Math.random() * Math.PI * 2,
+          baseOpacity: Math.random() * 0.6 + 0.2
+        });
+      }
+      this.shootingStars = [];
+      for (let i = 0; i < 3; i++) {
+        this.spawnShootingStar(true);
+      }
+    },
+
+    spawnShootingStar(randomY) {
+      return {
+        x: Math.random() * this.canvas.width * 1.2 - this.canvas.width * 0.1,
+        y: randomY ? Math.random() * this.canvas.height * 0.6 : Math.random() * this.canvas.height * 0.5,
+        dx: -(Math.random() * 6 + 4),
+        dy: Math.random() * 3 + 2,
+        life: 0,
+        maxLife: Math.random() * 60 + 40,
+        length: Math.random() * 80 + 40
+      };
+    },
+
+    animate() {
+      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+      // Draw stars
+      for (const s of this.stars) {
+        s.twinklePhase += s.twinkleSpeed;
+        const alpha = s.baseOpacity + Math.sin(s.twinklePhase) * 0.3;
+        this.ctx.beginPath();
+        this.ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        this.ctx.fillStyle = `rgba(255,255,255,${Math.max(0.05, alpha)})`;
+        this.ctx.fill();
+        // Glow for larger stars
+        if (s.r > 1.4 && alpha > 0.5) {
+          this.ctx.beginPath();
+          this.ctx.arc(s.x, s.y, s.r * 3, 0, Math.PI * 2);
+          this.ctx.fillStyle = `rgba(200,220,255,${Math.max(0, alpha - 0.4) * 0.3})`;
+          this.ctx.fill();
+        }
+      }
+
+      // Draw shooting stars
+      for (let i = this.shootingStars.length - 1; i >= 0; i--) {
+        const ss = this.shootingStars[i];
+        ss.x += ss.dx;
+        ss.y += ss.dy;
+        ss.life++;
+        const progress = ss.life / ss.maxLife;
+        const alpha = progress < 0.1 ? progress / 0.1 : (1 - progress) / 0.9;
+        if (alpha > 0 && ss.x > -100 && ss.y < this.canvas.height + 100) {
+          const grad = this.ctx.createLinearGradient(
+            ss.x, ss.y, ss.x - ss.dx * ss.length / 5, ss.y - ss.dy * ss.length / 5
+          );
+          grad.addColorStop(0, `rgba(255,255,255,${alpha})`);
+          grad.addColorStop(1, 'rgba(255,255,255,0)');
+          this.ctx.beginPath();
+          this.ctx.moveTo(ss.x, ss.y);
+          this.ctx.lineTo(ss.x - ss.dx * ss.length / 5, ss.y - ss.dy * ss.length / 5);
+          this.ctx.strokeStyle = grad;
+          this.ctx.lineWidth = 1.5;
+          this.ctx.stroke();
+        }
+        if (ss.life >= ss.maxLife || ss.x < -150 || ss.y > this.canvas.height + 150) {
+          this.shootingStars[i] = this.spawnShootingStar(false);
+        }
+      }
+
+      requestAnimationFrame(() => this.animate());
+    }
+  };
+
+  // ============================================================
+  // TOAST
+  // ============================================================
+  const Toast = {
+    show(msg, type) {
+      type = type || '';
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'toast ' + type;
+      el.textContent = msg;
+      container.appendChild(el);
+      el.addEventListener('animationend', (e) => {
+        if (e.animationName === 'toastOut') el.remove();
+      });
+    }
+  };
+
+  // ============================================================
+  // PARTICLE SYSTEM
+  // ============================================================
+  const ParticleSystem = {
+    spawn(x, y, count, color) {
+      color = color || '#ffd700';
+      const layer = document.getElementById('particle-layer');
+      const emojis = ['✨','⭐','💫','🌟','💎','🔮','💡'];
+      const shapes = ['circle', 'emoji'];
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
+        const dist = 50 + Math.random() * 100;
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist - 20;
+        p.style.cssText = `
+          left: ${x}px; top: ${y}px;
+          --dx: ${dx}px; --dy: ${dy}px;
+          --p-dur: ${0.6 + Math.random() * 0.8}s;
+          width: ${3 + Math.random() * 6}px; height: ${3 + Math.random() * 6}px;
+          border-radius: ${Math.random() > 0.5 ? '50%' : '2px'};
+          background: ${color};
+          box-shadow: 0 0 ${4 + Math.random() * 6}px ${color};
+        `;
+        layer.appendChild(p);
+        p.addEventListener('animationend', () => p.remove());
+      }
+    }
+  };
+
+  // ============================================================
+  // BOX ANIMATION
+  // ============================================================
+  const BoxAnimator = {
+    isAnimating: false,
+
+    async playOpening(boxSection, orbitRing, box3d, flash, rays, glow, onComplete) {
+      if (this.isAnimating) return;
+      this.isAnimating = true;
+      const wrapper = boxSection.querySelector('.box-wrapper');
+      const drawBtn = boxSection.querySelector('.draw-btn');
+      drawBtn.disabled = true;
+      const rect = wrapper.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+
+      // Phase 1: Charge (0-600ms)
+      orbitRing.classList.add('active');
+      box3d.classList.add('charging');
+      await sleep(600);
+
+      // Phase 2: Burst
+      box3d.classList.remove('charging');
+      box3d.classList.add('bursting');
+      flash.classList.add('active');
+      rays.classList.add('active');
+      glow.classList.add('active');
+      ParticleSystem.spawn(cx, cy, 30,
+        boxSection.classList.contains('planet-box') ? '#f0c040' : '#a855f7'
+      );
+      await sleep(400);
+
+      // Phase 3: Cleanup box
+      box3d.classList.remove('bursting');
+      box3d.style.opacity = '0';
+      flash.classList.remove('active');
+      rays.classList.remove('active');
+      glow.classList.remove('active');
+      orbitRing.classList.remove('active');
+      await sleep(200);
+
+      // Phase 4: Complete — show modal, unlock immediately
+      this.isAnimating = false;
+      drawBtn.disabled = false;
+      if (onComplete) onComplete(cx, cy);
+
+      // Reset box visuals after a short delay
+      setTimeout(() => {
+        box3d.style.opacity = '1';
+        box3d.style.animation = '';
+        void box3d.offsetWidth;
+        box3d.style.animation = 'floatBox 3.5s ease-in-out infinite';
+      }, 400);
+    }
+  };
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  // ============================================================
+  // SVG RENDERER — generates inline planet & nebula visuals
+  // ============================================================
+  const SVGRenderer = (() => {
+    let _id = 0;
+    function uid() { return 'svg' + (++_id); }
+
+    function extractColors(str) {
+      return str.match(/#[a-fA-F0-9]{3,6}|rgba?\([^)]+\)/g) || [];
+    }
+
+    function planet(data) {
+      const id = uid();
+      const colors = extractColors(data.visual.gradient);
+      const stops = colors.map((c, i) =>
+        `<stop offset="${Math.round(i/(colors.length-1)*100)}%" stop-color="${c}"/>`
+      ).join('');
+      const craters = (data.visual.craters || 0);
+      const craterEls = [];
+      const positions = [[45,40,9],[100,60,7],[55,95,5.5],[115,125,7],[125,50,4.5],
+        [75,115,6],[35,85,5],[95,35,4]];
+      for (let i = 0; i < craters && i < positions.length; i++) {
+        const [cx, cy, r] = positions[i];
+        craterEls.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(0,0,0,0.25)" stroke-width="1.5"/><circle cx="${cx+1}" cy="${cy-1}" r="${r-1}" fill="rgba(0,0,0,0.12)"/>`);
+      }
+      const ring = data.visual.hasRing ? `
+        <ellipse cx="100" cy="100" rx="145" ry="26" fill="none" stroke="rgba(210,180,120,0.7)" stroke-width="14"
+          transform="rotate(-18 100 100)" stroke-dasharray="280 400"/>
+        <ellipse cx="100" cy="100" rx="138" ry="22" fill="none" stroke="rgba(240,220,160,0.4)" stroke-width="4"
+          transform="rotate(-18 100 100)"/>` : '';
+      const stripes = data.visual.hasStripes ? `
+        <ellipse cx="100" cy="55" rx="80" ry="8" fill="rgba(180,130,70,0.2)"/>
+        <ellipse cx="100" cy="80" rx="88" ry="10" fill="rgba(200,150,80,0.15)"/>
+        <ellipse cx="100" cy="105" rx="92" ry="11" fill="rgba(160,110,60,0.18)"/>
+        <ellipse cx="100" cy="130" rx="86" ry="10" fill="rgba(190,140,75,0.15)"/>
+        <ellipse cx="100" cy="150" rx="75" ry="9" fill="rgba(170,120,65,0.2)"/>
+        <ellipse cx="65" cy="115" rx="15" ry="8" fill="rgba(210,120,60,0.35)" transform="rotate(-5 65 115)"/>` : '';
+
+      return `<svg viewBox="0 0 200 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+        <defs><radialGradient id="${id}g" cx="35%" cy="32%" r="65%">${stops}</radialGradient>
+        <filter id="${id}glow"><feGaussianBlur stdDeviation="6"/></filter>
+        <filter id="${id}tex"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="4" result="noise"/>
+        <feColorMatrix type="saturate" values="0" in="noise" result="gray"/>
+        <feBlend in="SourceGraphic" in2="gray" mode="overlay"/></filter></defs>
+        <circle cx="100" cy="100" r="94" fill="${colors[0] || '#888'}" filter="url(#${id}glow)" opacity="0.25"/>
+        <circle cx="100" cy="100" r="94" fill="url(#${id}g)"/>
+        <circle cx="100" cy="100" r="94" fill="none" stroke="rgba(0,0,0,0.3)" stroke-width="1"/>
+        <circle cx="60" cy="55" r="28" fill="rgba(255,255,255,0.08)"/>
+        ${craterEls.join('')}
+        ${stripes}
+        ${ring}
+        <circle cx="100" cy="100" r="94" fill="none" stroke="rgba(0,0,0,0.12)" stroke-width="3"/>
+      </svg>`;
+    }
+
+    function nebula(data) {
+      const id = uid();
+      const layers = data.visual.layers || [];
+      const colors = layers.map(l => extractColors(l)).flat();
+      const ellipses = layers.map((layer, i) => {
+        const c = extractColors(layer)[0] || 'rgba(100,100,200,0.5)';
+        const cx = 50 + Math.sin(i * 1.8) * 12;
+        const cy = 50 + Math.cos(i * 1.3) * 10;
+        const rx = 40 + i * 8;
+        const ry = 30 + i * 4;
+        return `<ellipse cx="${cx}%" cy="${cy}%" rx="${rx}%" ry="${ry}%" fill="${c}" filter="url(#${id}b${i})" opacity="0.65"/>`;
+      }).join('');
+      const blurs = layers.map((_, i) =>
+        `<filter id="${id}b${i}"><feGaussianBlur stdDeviation="${14 + i * 4}"/></filter>`
+      ).join('');
+      const starDots = [];
+      for (let i = 0; i < 30; i++) {
+        const sx = Math.random() * 100;
+        const sy = Math.random() * 100;
+        const sr = Math.random() * 1.5 + 0.3;
+        const so = Math.random() * 0.5 + 0.2;
+        starDots.push(`<circle cx="${sx}%" cy="${sy}%" r="${sr}" fill="rgba(255,255,255,${so})"/>`);
+      }
+
+      return `<svg viewBox="0 0 300 220" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+        <defs>${blurs}
+        <filter id="${id}soft"><feGaussianBlur stdDeviation="30"/></filter>
+        <radialGradient id="${id}bg" cx="50%" cy="50%"><stop offset="0%" stop-color="${colors[1] || '#1a1a4e'}"/><stop offset="100%" stop-color="#050510"/></radialGradient></defs>
+        <rect width="300" height="220" fill="url(#${id}bg)"/>
+        <ellipse cx="50%" cy="50%" rx="70%" ry="60%" fill="${colors[0] || 'rgba(80,40,120,0.3)'}" filter="url(#${id}soft)" opacity="0.5"/>
+        ${ellipses}
+        ${starDots.join('')}
+        <ellipse cx="50%" cy="50%" rx="15%" ry="12%" fill="rgba(255,255,255,0.08)" filter="url(#${id}b0)"/>
+      </svg>`;
+    }
+
+    return { planet, nebula };
+  })();
+
+  // ============================================================
+  // MODAL
+  // ============================================================
+  const Modal = {
+    overlay: null, content: null, backdrop: null,
+    currentData: null, currentType: null,
+    onDrawAgain: null,
+
+    init() {
+      this.overlay = document.getElementById('modal-overlay');
+      this.content = document.getElementById('modalContent');
+      this.backdrop = document.getElementById('modalBackdrop');
+      this.backdrop.addEventListener('click', () => this.hide());
+      document.getElementById('modalCloseBtn').addEventListener('click', () => this.hide());
+    },
+
+    show(data, boxType) {
+      this.currentData = data;
+      this.currentType = boxType;
+      document.body.style.overflow = 'hidden';
+
+      // Render celestial visual — inline SVG (no network dependency)
+      const wrapper = document.getElementById('celestialImageWrapper');
+      const fallback = document.getElementById('celestialVisualFallback');
+      const imgEl = document.getElementById('celestialImage');
+      const loader = wrapper.querySelector('.img-loader');
+
+      // Reset state
+      wrapper.className = 'celestial-image-wrapper';
+      wrapper.classList.add('loaded');
+      wrapper.style.display = ''; // reset from possible previous fallback
+      fallback.style.display = 'none';
+      fallback.innerHTML = '';
+      fallback.className = 'celestial-visual-fallback';
+      if (loader) loader.style.display = 'none';
+
+      // Set glow colors from data
+      const glowColor = data.visual.glow || 'rgba(168,85,247,0.4)';
+      wrapper.style.setProperty('--img-glow', glowColor);
+      wrapper.style.setProperty('--img-glow-dim', glowColor.replace(/0\.\d+\)$/, '0.12)'));
+
+      // Nebula gets rectangular container
+      if (data.type === 'nebula') {
+        wrapper.classList.add('nebula-img');
+      }
+
+      // Load celestial image
+      // Planets: use local real photos from planets/ directory (zero network dependency)
+      // Nebulae: use inline SVG rendering
+      if (data.type === 'planet') {
+        const imgSrc = 'planets/' + data.id + '.jpg';
+        // Revoke old blob URL if any
+        if (imgEl.src && imgEl.src.startsWith('blob:')) {
+          URL.revokeObjectURL(imgEl.src);
+        }
+        imgEl.src = imgSrc;
+        imgEl.style.display = 'block';
+        imgEl.alt = data.nameCN;
+        imgEl.classList.remove('loading');
+        imgEl.onerror = function() {
+          // Fallback: try SVG rendering if local image missing
+          imgEl.onerror = null;
+          const svgString = SVGRenderer.planet(data);
+          const svgBlob = new Blob([svgString], { type: 'image/svg+xml' });
+          const svgUrl = URL.createObjectURL(svgBlob);
+          imgEl.src = svgUrl;
+          imgEl.onload = function() { URL.revokeObjectURL(svgUrl); };
+          imgEl.onerror = function() {
+            // Ultimate fallback: CSS planet
+            URL.revokeObjectURL(svgUrl);
+            wrapper.style.display = 'none';
+            fallback.style.display = '';
+            fallback.classList.add('planet');
+            if (data.visual.hasRing) fallback.classList.add('has-ring');
+            fallback.style.background = data.visual.gradient;
+            fallback.style.boxShadow = 'inset -16px -16px 36px rgba(0,0,0,0.5), inset 8px 8px 28px rgba(255,255,255,0.2), 0 0 40px ' + data.visual.glow;
+            var c = data.visual.craters || 0;
+            for (var j = 0; j < c; j++) {
+              var crater = document.createElement('div');
+              crater.className = 'crater';
+              fallback.appendChild(crater);
+            }
+          };
+        };
+      } else {
+        // Nebula: use local real photos from nebulae/ directory
+        const imgSrc = 'nebulae/' + data.id + '.jpg';
+        if (imgEl.src && imgEl.src.startsWith('blob:')) {
+          URL.revokeObjectURL(imgEl.src);
+        }
+        imgEl.src = imgSrc;
+        imgEl.style.display = 'block';
+        imgEl.alt = data.nameCN;
+        imgEl.classList.remove('loading');
+        imgEl.onerror = function() {
+          // Fallback: try SVG rendering if local image missing
+          imgEl.onerror = null;
+          const svgString = SVGRenderer.nebula(data);
+          const svgBlob = new Blob([svgString], { type: 'image/svg+xml' });
+          const svgUrl = URL.createObjectURL(svgBlob);
+          imgEl.src = svgUrl;
+          imgEl.onload = function() { URL.revokeObjectURL(svgUrl); };
+          imgEl.onerror = function() {
+            // Ultimate fallback: CSS nebula layers
+            URL.revokeObjectURL(svgUrl);
+            wrapper.style.display = 'none';
+            fallback.style.display = '';
+            fallback.classList.add('nebula');
+            fallback.style.setProperty('--drift-dur', data.visual.driftDur || '6s');
+            fallback.style.setProperty('--drift-delay', data.visual.driftDelay || '0s');
+            data.visual.layers.forEach(function(lg) {
+              var layer = document.createElement('div');
+              layer.className = 'nebula-layer';
+              layer.style.background = lg;
+              fallback.appendChild(layer);
+            });
+          };
+        };
+      }
+
+      // Render namecard
+      document.getElementById('modalNameCN').textContent = data.nameCN;
+      document.getElementById('modalNameEN').textContent = data.nameEN;
+      document.getElementById('modalTitle').textContent = data.title;
+
+      // Render science dashboard
+      const dash = document.getElementById('modalDashboard');
+      dash.innerHTML = data.science.map(s => `
+        <div class="stat-card">
+          <div class="stat-icon">${s.icon}</div>
+          <div class="stat-value">${s.value} <span class="stat-unit">${s.unit}</span></div>
+          <div class="stat-label">${s.label}</div>
+        </div>
+      `).join('');
+
+      // Render fact
+      document.getElementById('modalFact').textContent = data.fact;
+
+      // Wire collection button
+      const btnAdd = document.getElementById('btnAddCollection');
+      const isCollected = StateManager.isCollected(data.id);
+      btnAdd.textContent = isCollected ? '📦 已收藏 (再次加入)' : '📦 加入收藏';
+
+      // Show — disable box draw buttons while modal is open
+      this.overlay.classList.add('active');
+      this.content.classList.remove('exiting');
+      document.getElementById('btnDrawPlanet').disabled = true;
+      document.getElementById('btnDrawNebula').disabled = true;
+    },
+
+    hide() {
+      // Skip if already hidden
+      if (!this.overlay.classList.contains('active')) return;
+      // Re-enable box draw buttons
+      document.getElementById('btnDrawPlanet').disabled = false;
+      document.getElementById('btnDrawNebula').disabled = false;
+      this.content.classList.add('exiting');
+      this.content.addEventListener('animationend', () => {
+        const modalOverlay = document.getElementById('modal-overlay');
+        if (modalOverlay) modalOverlay.classList.remove('active');
+        document.body.style.overflow = '';
+      }, { once: true });
+    }
+  };
+
+  // ============================================================
+  // COLLECTION PANEL
+  // ============================================================
+  const CollectionPanel = {
+    panel: null, backdrop: null,
+
+    init() {
+      this.panel = document.getElementById('collection-panel');
+      this.backdrop = document.getElementById('panelBackdrop');
+      this.backdrop.addEventListener('click', () => this.close());
+    },
+
+    open() {
+      this.render();
+      this.panel.classList.add('open');
+      this.backdrop.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    },
+
+    close() {
+      this.panel.classList.remove('open');
+      this.backdrop.classList.remove('active');
+      document.body.style.overflow = '';
+    },
+
+    render() {
+      const collection = StateManager.getCollection();
+      const stats = StateManager.getStats();
+      document.getElementById('statPlanets').textContent = stats.planets;
+      document.getElementById('statNebulae').textContent = stats.nebulae;
+      document.getElementById('statTotal').textContent = stats.total;
+      document.getElementById('collectionBadge').textContent = stats.uniqueTotal;
+      document.getElementById('collectionBadge').style.display = stats.uniqueTotal > 0 ? 'inline' : 'none';
+
+      const grid = document.getElementById('collectionGrid');
+      if (collection.length === 0) {
+        grid.innerHTML = `
+          <div class="collection-empty">
+            <div class="empty-icon">🌠</div>
+            <p>还没有收藏任何天体</p>
+            <p style="font-size:0.78rem">快去拆盲盒吧～</p>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = collection.map((c, idx) => {
+        const pool = c.celestialType === 'planet' ? PLANETS : NEBULAE;
+        const data = pool.find(d => d.id === c.celestialId);
+        if (!data) return '';
+        const typeEmoji = c.celestialType === 'planet' ? '🪐' : '🌌';
+        // Both planets and nebulae: use real photo thumbnails
+        const visualHTML = c.celestialType === 'planet'
+          ? `<img src="planets/${c.celestialId}.jpg" alt="${data.nameCN}" class="card-thumb-img" onerror="this.style.display='none';this.nextElementSibling.style.display='';" style="width:100%;height:100%;object-fit:cover;border-radius:50%"><div class="card-thumb-fallback" style="display:none;position:absolute;inset:0;border-radius:50%;${'background:' + data.visual.gradient}"></div>`
+          : `<img src="nebulae/${c.celestialId}.jpg" alt="${data.nameCN}" class="card-thumb-img" onerror="this.style.display='none';this.nextElementSibling.style.display='';" style="width:100%;height:100%;object-fit:cover;border-radius:12px"><div class="card-thumb-fallback" style="display:none;position:absolute;inset:0;border-radius:12px;${'background:' + data.visual.layers[0]}"></div>`;
+        return `
+          <div class="collection-card" style="animation-delay:${idx * 0.05}s; --card-glow:${data.visual.glow || 'rgba(168,85,247,0.3)'}"
+               data-id="${c.celestialId}" data-type="${c.celestialType}"
+               title="点击查看详情">
+            <div class="card-visual" style="box-shadow: 0 0 12px ${data.visual.glow || 'rgba(168,85,247,0.3)'}; position:relative; overflow:hidden;">${visualHTML}</div>
+            <div class="card-name">${data.nameCN}</div>
+            <div class="card-count">抽取 ${c.drawCount} 次</div>
+            <span class="card-badge">${typeEmoji} 已收集</span>
+          </div>`;
+      }).join('');
+
+      // Click on collection card to view detail
+      grid.querySelectorAll('.collection-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const cid = card.dataset.id;
+          const ctype = card.dataset.type;
+          const pool = ctype === 'planet' ? PLANETS : NEBULAE;
+          const data = pool.find(d => d.id === cid);
+          if (data) {
+            this.close();
+            setTimeout(() => Modal.show(data, ctype), 400);
+          }
+        });
+      });
+    }
+  };
+
+  // ============================================================
+  // SHARE MANAGER
+  // ============================================================
+  const ShareManager = {
+    generate(data) {
+      const canvas = document.getElementById('shareCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = 600; canvas.height = 800;
+
+      // Background
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, 800);
+      bgGrad.addColorStop(0, '#0a0a2e');
+      bgGrad.addColorStop(1, '#020010');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, 600, 800);
+
+      // Stars
+      for (let i = 0; i < 100; i++) {
+        ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.6 + 0.2})`;
+        ctx.beginPath();
+        ctx.arc(Math.random() * 600, Math.random() * 800, Math.random() * 1.5 + 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Celestial visual
+      const cx = 300, cy = 200, r = 120;
+      if (data.type === 'planet') {
+        // Create a gradient sphere
+        const grad = ctx.createRadialGradient(cx - 30, cy - 30, 10, cx, cy, r);
+        const stops = data.visual.gradient.match(/rgba?\([^)]+\)|#[a-fA-F0-9]+/g) || ['#fff', '#888'];
+        stops.forEach((s, i) => grad.addColorStop(i / (stops.length - 1), s));
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+
+        // Shadow/glow
+        ctx.shadowColor = 'rgba(0,0,0,0.5)';
+        ctx.shadowBlur = 30;
+        ctx.fillStyle = 'transparent';
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+
+        // Ring for Saturn
+        if (data.visual.hasRing) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(1, 0.3);
+          ctx.strokeStyle = 'rgba(210,180,120,0.7)';
+          ctx.lineWidth = 12;
+          ctx.beginPath(); ctx.arc(0, 0, r + 30, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+      } else {
+        // Nebula approximation
+        data.visual.layers.forEach((layer, i) => {
+          const grad = ctx.createRadialGradient(cx + (i - 1.5) * 20, cy + (i - 1.5) * 15, 20, cx, cy, r + 20);
+          const colorMatch = layer.match(/#[a-fA-F0-9]{6}/g);
+          if (colorMatch && colorMatch.length >= 2) {
+            grad.addColorStop(0, colorMatch[0]);
+            grad.addColorStop(1, 'transparent');
+            ctx.fillStyle = grad;
+            ctx.globalAlpha = 0.6;
+            ctx.beginPath(); ctx.arc(cx, cy, r + 20, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      // Name
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 42px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(data.nameCN, 300, 380);
+
+      ctx.fillStyle = 'rgba(200,210,255,0.6)';
+      ctx.font = '22px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.fillText(data.nameEN, 300, 415);
+
+      // Title tag
+      ctx.fillStyle = 'rgba(34,211,238,0.9)';
+      ctx.font = 'italic 18px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.fillText(data.title, 300, 455);
+
+      // Science data
+      const startY = 510;
+      data.science.forEach((s, i) => {
+        const y = startY + i * 70;
+        ctx.fillStyle = 'rgba(255,255,255,0.05)';
+        ctx.fillRect(80, y - 18, 440, 50);
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(80, y - 18, 440, 50);
+
+        ctx.fillStyle = '#fff';
+        ctx.font = '20px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(s.icon + '  ' + s.label, 100, y + 8);
+
+        ctx.fillStyle = '#e0e0ff';
+        ctx.font = 'bold 22px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(s.value + ' ' + s.unit, 500, y + 8);
+      });
+
+      // Fact
+      ctx.fillStyle = 'rgba(200,215,255,0.7)';
+      ctx.font = 'italic 15px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.textAlign = 'center';
+      wrapText(ctx, data.fact, 300, 740, 480, 22);
+
+      // Watermark
+      ctx.fillStyle = 'rgba(200,210,255,0.25)';
+      ctx.font = '13px sans-serif';
+      ctx.fillText('🌌 宇宙盲盒 Cosmic Mystery Box', 300, 780);
+
+      return canvas.toDataURL('image/png');
+    },
+
+    download(data) {
+      const url = this.generate(data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${data.nameEN.replace(/\s+/g, '-').toLowerCase()}-cosmic-mystery-box.png`;
+      a.click();
+      Toast.show('📸 分享图片已生成并下载！', 'success');
+    }
+  };
+
+  function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+    const chars = text.split('');
+    let line = '';
+    let testLine = '';
+    let lineY = y;
+    for (let i = 0; i < chars.length; i++) {
+      testLine = line + chars[i];
+      const metrics = ctx.measureText(testLine);
+      if (metrics.width > maxWidth && line.length > 0) {
+        ctx.fillText(line, x, lineY);
+        line = chars[i];
+        lineY += lineHeight;
+      } else {
+        line = testLine;
+      }
+    }
+    ctx.fillText(line, x, lineY);
+  }
+
+  // ============================================================
+  // APP INITIALIZATION
+  // ============================================================
+
+  // Load state
+  StateManager.load();
+
+  // Init starfield
+  Starfield.init(document.getElementById('starfieldCanvas'));
+
+  // Init modal
+  Modal.init();
+
+  // Init collection panel
+  CollectionPanel.init();
+
+  // Update collection badge on load
+  const stats = StateManager.getStats();
+  const badge = document.getElementById('collectionBadge');
+  badge.textContent = stats.uniqueTotal;
+  badge.style.display = stats.uniqueTotal > 0 ? 'inline' : 'none';
+
+  // ============================================================
+  // DRAW HANDLERS
+  // ============================================================
+  function handleDraw(boxType) {
+    // Prevent drawing while animating or while modal is open
+    if (BoxAnimator.isAnimating) return;
+    if (document.getElementById('modal-overlay').classList.contains('active')) return;
+
+    const pool = boxType === 'planet' ? PLANETS : NEBULAE;
+    const idx = Math.floor(Math.random() * pool.length);
+    const celestial = pool[idx];
+
+    const boxSection = boxType === 'planet'
+      ? document.getElementById('boxPlanet')
+      : document.getElementById('boxNebula');
+    const orbitRing = boxType === 'planet'
+      ? document.getElementById('planetOrbit')
+      : document.getElementById('nebulaOrbit');
+    const box3d = boxType === 'planet'
+      ? document.getElementById('boxPlanet3d')
+      : document.getElementById('boxNebula3d');
+    const flash = boxType === 'planet'
+      ? document.getElementById('planetFlash')
+      : document.getElementById('nebulaFlash');
+    const rays = boxType === 'planet'
+      ? document.getElementById('planetRays')
+      : document.getElementById('nebulaRays');
+    const glow = boxType === 'planet'
+      ? document.getElementById('planetGlow')
+      : document.getElementById('nebulaGlow');
+
+    // Set mystery glow color to match result
+    glow.style.background = boxType === 'planet' ? celestial.visual.glow : celestial.visual.layers[1] || 'rgba(168,85,247,0.3)';
+
+    BoxAnimator.playOpening(boxSection, orbitRing, box3d, flash, rays, glow, () => {
+      Modal.show(celestial, boxType);
+    });
+  }
+
+  function handleDrawAgain() {
+    const currentType = Modal.currentType || 'planet';
+    Modal.hide();
+    // Wait for exit animation to finish, then draw
+    const modalContent = document.getElementById('modalContent');
+    modalContent.addEventListener('animationend', function drawHandler() {
+      modalContent.removeEventListener('animationend', drawHandler);
+      handleDraw(currentType);
+    }, { once: true });
+  }
+
+  function handleAddToCollection() {
+    if (!Modal.currentData) return;
+    const data = Modal.currentData;
+    const isNew = StateManager.addDraw(data.id, data.type);
+    CollectionPanel.render();
+    if (isNew) {
+      Toast.show(`🌟 首次收集「${data.nameCN}」！已加入收藏`, 'success');
+    } else {
+      Toast.show(`📦 「${data.nameCN}」抽中次数 +1`, 'info');
+    }
+    // Update button text
+    document.getElementById('btnAddCollection').textContent = '📦 已收藏 (再次加入)';
+
+    // Check achievements
+    const stats = StateManager.getStats();
+    if (stats.planets === 8 && isNew) Toast.show('🏆 恭喜！你集齐了全部8颗行星！', 'success');
+    if (stats.nebulae === 6 && isNew) Toast.show('🏆 恭喜！你集齐了全部6个星云！', 'success');
+  }
+
+  // ============================================================
+  // EVENT BINDINGS
+  // ============================================================
+  document.getElementById('btnDrawPlanet').addEventListener('click', () => handleDraw('planet'));
+  document.getElementById('btnDrawNebula').addEventListener('click', () => handleDraw('nebula'));
+  document.getElementById('btnDrawAgain').addEventListener('click', handleDrawAgain);
+  document.getElementById('btnAddCollection').addEventListener('click', handleAddToCollection);
+  document.getElementById('btnShare').addEventListener('click', () => {
+    if (Modal.currentData) ShareManager.download(Modal.currentData);
+  });
+  document.getElementById('btnCollection').addEventListener('click', () => CollectionPanel.open());
+  document.getElementById('btnClosePanel').addEventListener('click', () => CollectionPanel.close());
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (document.getElementById('collection-panel').classList.contains('open')) {
+        CollectionPanel.close();
+      } else if (document.getElementById('modal-overlay').classList.contains('active')) {
+        Modal.hide();
+      }
+    }
+    if (e.key === '1') handleDraw('planet');
+    if (e.key === '2') handleDraw('nebula');
+    if (e.key === 'c' && !e.ctrlKey && !e.metaKey) {
+      if (!document.getElementById('modal-overlay').classList.contains('active')) {
+        CollectionPanel.open();
+      }
+    }
+  });
+
+  console.log('🌌 宇宙盲盒 Cosmic Mystery Box 已就绪');
+  console.log('   🪐 按 1 抽取行星 | 🌌 按 2 抽取星云 | 📦 按 C 打开收藏 | ESC 关闭');
+  console.log('   共收录 ' + PLANETS.length + ' 颗行星 + ' + NEBULAE.length + ' 个星云');
+})();
+</script>
+</body>
+</html>
